@@ -1,0 +1,88 @@
+// shots.js — the four screenshot scenes. Each builds a match in a scripted
+// moment with a seeded random source, so the maker's screenshots are real
+// renders of the game that come out identical on every run.
+'use strict';
+window.AE = window.AE || {};
+
+function stubInput() {
+  return {
+    keys: new Set(),
+    mouse: { x: 0, y: 0, inside: false, clicked: false },
+    passPressed: false, shootPressed: false, startPressed: false,
+  };
+}
+
+function place(state, team, idx, x, y, face) {
+  const p = state.teams[team][idx];
+  p.x = x; p.y = y; p.vx = 0; p.vy = 0;
+  if (face !== undefined) p.face = face;
+  return p;
+}
+
+AE.shotScene = function (name, seed) {
+  const state = AE.newMatch(seed);
+  state.input = stubInput();
+  const P = AE.PITCH;
+
+  if (name === 'kickoff') {
+    AE.startKickoff(state, 'azure');
+    state.phase = 'play';
+    return { state, steps: 3 };
+  }
+
+  if (name === 'attack') {
+    state.phase = 'play';
+    state.clock = 23 * 60 + 41;
+    state.score.azure = 1;
+    AE.resetFormation(state);
+    // Azure's midfielder carries the ball at Ember's defence; the forward
+    // is making the run, Ember's line is back-pedalling, keeper set.
+    const carrier = place(state, 'azure', 3, 742, 372, 0);
+    AE.givePossession(state, carrier);
+    place(state, 'azure', 4, 908, 296, 0.4);
+    place(state, 'azure', 1, 438, 292, 0);
+    place(state, 'azure', 2, 430, 486, 0);
+    place(state, 'azure', 0, 138, 400, 0);
+    place(state, 'ember', 1, 952, 338, Math.PI);
+    place(state, 'ember', 2, 986, 472, Math.PI);
+    place(state, 'ember', 3, 824, 486, Math.PI);
+    place(state, 'ember', 4, 566, 372, Math.PI);
+    place(state, 'ember', 0, 1150, 392, Math.PI);
+    return { state, steps: 16 };
+  }
+
+  if (name === 'goal') {
+    state.clock = 31 * 60 + 7;
+    state.score.azure = 2;
+    AE.resetFormation(state);
+    const b = state.ball;
+    b.x = P.x + P.w + 14; b.y = 388; b.vx = 0; b.vy = 0; b.owner = null;
+    const scorer = place(state, 'azure', 4, 1078, 382, 0);
+    scorer.celebrate = 2.6;
+    place(state, 'azure', 3, 986, 330, 0.3);
+    place(state, 'azure', 1, 520, 300, 0);
+    place(state, 'azure', 2, 500, 500, 0);
+    place(state, 'ember', 1, 1006, 300, Math.PI);
+    place(state, 'ember', 2, 1030, 470, Math.PI);
+    place(state, 'ember', 0, 1146, 420, Math.PI);
+    state.lastScorer = 'azure';
+    AE.eruptCrowd(state, state.rng);
+    state.phase = 'goal';
+    state.phaseT = 2.6;
+    return { state, steps: 22 };
+  }
+
+  // fulltime
+  state.half = 2;
+  state.clock = AE.HALF_MATCH_SECONDS;
+  state.score.azure = 2;
+  state.score.ember = 1;
+  AE.resetFormation(state);
+  place(state, 'azure', 4, 700, 350, -0.5);
+  place(state, 'azure', 3, 610, 430, 2.8);
+  place(state, 'ember', 4, 560, 380, 0.6);
+  place(state, 'ember', 3, 660, 300, 2.2);
+  state.crowd.excitement = 0.55;
+  state.phase = 'fulltime';
+  return { state, steps: 3 };
+};
