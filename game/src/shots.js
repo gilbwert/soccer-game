@@ -66,7 +66,9 @@ AE.shotScene = function (name, seed) {
     place(state, 'ember', 2, 1030, 470, Math.PI);
     place(state, 'ember', 0, 1146, 420, Math.PI);
     state.lastScorer = 'azure';
-    AE.eruptCrowd(state, state.rng);
+    AE.eruptCrowd(state, state.rng, 'azure');
+    state.goalFlash = 0.85;
+    state.netHit = { right: true, t: 0.18 };
     state.phase = 'goal';
     state.phaseT = 2.6;
     return { state, steps: 22 };

@@ -8,6 +8,10 @@ AE.KITS = {
   ember: { shirt: '#e4572e', shorts: '#571f0e', socks: '#e4572e', gk: '#9b5de5' },
 };
 
+// Shirt numbers by formation index: keeper 1, defenders 2 and 3, the
+// midfielder 8, the striker 9 — the classic five-a-side set.
+AE.KIT_NUMBERS = [1, 2, 3, 8, 9];
+
 // Formation spots as fractions of the pitch, for a team attacking +x.
 AE.FORMATION = [
   { role: 'GK', fx: 0.035, fy: 0.50 },

@@ -24,6 +24,8 @@ AE.newMatch = function (seed) {
     humanSwitchCd: 0,
     setpiece: null,
     lastScorer: null,
+    goalFlash: 0,
+    netHit: null,
     firstKick: 'azure',
     startRequested: false,
     input: null,
@@ -116,7 +118,9 @@ function onGoal(state, scoringTeam) {
   }
   if (scorer) scorer.celebrate = 2.6;
   state.lastScorer = scoringTeam;
-  AE.eruptCrowd(state, state.rng);
+  AE.eruptCrowd(state, state.rng, scoringTeam);
+  state.goalFlash = 1;
+  state.netHit = { right: state.ball.x > AE.CENTER.x, t: 0 };
   AE.soundGoal();
   state.phase = 'goal';
   state.phaseT = 2.6;
@@ -174,6 +178,11 @@ function boundaryKick(state, side) {
 AE.stepMatch = function (state, dt) {
   state.realTime += dt;
   AE.updateCrowd(state, dt);
+  if (state.goalFlash > 0) state.goalFlash = Math.max(0, state.goalFlash - dt * 0.65);
+  if (state.netHit) {
+    state.netHit.t += dt;
+    if (state.netHit.t > 1.1) state.netHit = null;
+  }
   const b = state.ball;
 
   switch (state.phase) {

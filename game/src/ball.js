@@ -9,7 +9,7 @@ AE.makeBall = function () {
   return {
     x: AE.CENTER.x, y: AE.CENTER.y, vx: 0, vy: 0,
     z: 0, vz: 0, owner: null, lastTouch: null, claimCd: 0, intent: null,
-    lastFrom: null,
+    lastFrom: null, trail: [],
   };
 };
 
@@ -21,6 +21,7 @@ AE.givePossession = function (state, player) {
   b.lastTouch = player.team;
   b.intent = null;
   b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
+  b.trail.length = 0;
 };
 
 AE.looseBall = function (state, vx, vy) {
@@ -114,10 +115,14 @@ AE.updateBall = function (state, dt) {
     b.x = o.x + Math.cos(o.face) * reach;
     b.y = o.y + Math.sin(o.face) * reach;
     b.z = 0; b.vz = 0;
+    b.trail.length = 0;
     return;
   }
   b.x += b.vx * dt;
   b.y += b.vy * dt;
+  // Motion trail: where the ball has just been, so a struck ball streaks.
+  b.trail.push({ x: b.x, y: b.y - b.z * 0.55 });
+  if (b.trail.length > 16) b.trail.shift();
   const drag = Math.exp(-1.15 * dt);
   b.vx *= drag; b.vy *= drag;
   if (b.z > 0 || b.vz > 0) {
