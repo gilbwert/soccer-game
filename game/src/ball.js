@@ -9,6 +9,7 @@ AE.makeBall = function () {
   return {
     x: AE.CENTER.x, y: AE.CENTER.y, vx: 0, vy: 0,
     z: 0, vz: 0, owner: null, lastTouch: null, claimCd: 0, intent: null,
+    lastFrom: null,
   };
 };
 
@@ -26,6 +27,7 @@ AE.looseBall = function (state, vx, vy) {
   const b = state.ball;
   b.owner = null;
   b.intent = null;
+  b.lastFrom = null;
   b.vx = vx; b.vy = vy;
   b.claimCd = 0.35;
 };
@@ -43,6 +45,7 @@ AE.passBall = function (state, from, receiver) {
   b.owner = null;
   b.intent = receiver;
   b.lastTouch = from.team;
+  b.lastFrom = from;
   b.vx = Math.cos(a) * power;
   b.vy = Math.sin(a) * power;
   b.z = 0; b.vz = 0;
@@ -60,7 +63,7 @@ AE.shootBall = function (state, from, rng) {
   const d = AE.dist(from.x, from.y, goal.x, goal.y);
   const pressure = AE.nearestOpponent(state, from, 70) ? 1 : 0;
   const spread = (0.10 + (pressure ? 0.10 : 0)) * (0.5 + from.stamina * 0.5);
-  const aimY = goal.y + (rng() * 2 - 1) * (AE.PITCH.goalW / 2 - 8) * (pressure ? 1.5 : 0.8);
+  const aimY = goal.y + (rng() * 2 - 1) * (AE.PITCH.goalW / 2 - 8) * (pressure ? 1.5 : 0.95);
   const a = AE.angleTo(from.x, from.y, goal.x, aimY) + (rng() * 2 - 1) * spread * 0.4;
   const power = AE.clamp(560 + (340 - Math.min(d, 340)) * 0.35, 520, 780);
   b.owner = null;
@@ -103,10 +106,13 @@ AE.updateBall = function (state, dt) {
   const b = state.ball;
   b.claimCd = Math.max(0, b.claimCd - dt);
   if (b.owner) {
-    // Glued to the carrier's boot, a step ahead of their run.
+    // At the carrier's boot, a step ahead of their run — with a little
+    // knock-and-chase bob while they are moving, so dribbling reads as touches.
     const o = b.owner;
-    b.x = o.x + Math.cos(o.face) * 16;
-    b.y = o.y + Math.sin(o.face) * 16;
+    const moving = Math.abs(o.vx) + Math.abs(o.vy) > 30;
+    const reach = 16 + (moving ? Math.sin(state.realTime * 11 + o.idx * 2.3) * 2.4 : 0);
+    b.x = o.x + Math.cos(o.face) * reach;
+    b.y = o.y + Math.sin(o.face) * reach;
     b.z = 0; b.vz = 0;
     return;
   }
@@ -120,9 +126,33 @@ AE.updateBall = function (state, dt) {
     if (b.z <= 0) { b.z = 0; b.vz = Math.abs(b.vz) > 90 ? -b.vz * 0.42 : 0; }
   }
   if (AE.ballSpeed(b) < 9) { b.vx = 0; b.vy = 0; }
-  // A slow, free ball at someone's feet becomes theirs.
-  if (b.claimCd <= 0 && b.z < 26 && AE.ballSpeed(b) < 150) {
-    let best = null, bd = 21;
+  // A keeper's parry: a fast shot arriving at his goal can be turned away
+  // if he has thrown himself across its path. Goals must be earned past him.
+  if (!b.intent && b.z < 50 && AE.ballSpeed(b) > 170) {
+    for (const team of ['azure', 'ember']) {
+      const gk = state.teams[team][0];
+      const gx = state.dirs[team] > 0 ? AE.PITCH.x : AE.PITCH.x + AE.PITCH.w;
+      const toward = gx === AE.PITCH.x ? b.vx < 0 : b.vx > 0;
+      if (!toward || Math.abs(b.x - gx) > 44) continue;
+      if (AE.dist(gk.x, gk.y, b.x, b.y) < 24 && state.rng() < 0.5) {
+        b.vx = -b.vx * 0.32;
+        b.vy = b.vy * 0.35 + (b.y < AE.CENTER.y ? -150 : 150);
+        b.vz = 140;
+        b.claimCd = 0.45;
+        b.lastTouch = team;
+        gk.dive = 0.45;
+        gk.diveDx = 0; gk.diveDy = b.y < gk.y ? -1 : 1;
+        AE.soundKick(0.5);
+        break;
+      }
+    }
+  }
+  // A free ball at someone's feet becomes theirs: the intended receiver of
+  // a pass controls it while it is still firm; anyone else must wait for
+  // it to slow down (which is also when a pass can be intercepted).
+  if (b.claimCd <= 0 && b.z < 26) {
+    const sp = AE.ballSpeed(b);
+    let best = null, bd = 25;
     for (const team of ['azure', 'ember']) {
       for (const p of state.teams[team]) {
         const d = AE.dist(p.x, p.y, b.x, b.y);
@@ -130,11 +160,21 @@ AE.updateBall = function (state, dt) {
       }
     }
     if (best) {
-      if (b.intent && b.intent.team !== best.team && AE.ballSpeed(b) > 60) {
-        // Interception: a defender steps into the pass lane.
+      let claim = false;
+      if (b.intent && best === b.intent && sp < 370) {
+        claim = true;
+      } else if (sp < 150) {
+        if (b.intent && b.intent.team !== best.team && sp > 60) {
+          claim = true; // Interception: a defender steps into the pass lane.
+        } else if (!b.intent || b.intent === best || sp < 60) {
+          claim = true;
+        }
+      }
+      if (claim) {
         AE.givePossession(state, best);
-      } else if (!b.intent || b.intent === best || AE.ballSpeed(b) < 60) {
-        AE.givePossession(state, best);
+        // Controlling a firm pass takes a beat: no instant return ball,
+        // which is what used to trap two players in a passing loop.
+        if (sp > 150) best.kickCd = Math.max(best.kickCd, 0.5);
       }
     }
   }

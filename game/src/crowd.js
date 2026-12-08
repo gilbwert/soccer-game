@@ -72,4 +72,24 @@ AE.drawCrowd = function (ctx, state) {
     ctx.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2);
     ctx.restore();
   }
+  // Front-row banners the home fans hold up in each stand.
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 10px system-ui, sans-serif';
+  ctx.fillStyle = '#123a6b';
+  ctx.fillRect(290, 73, 320, 14);
+  ctx.fillStyle = '#dbeafe';
+  ctx.fillText('COME ON AZURE', 450, 80.5);
+  ctx.fillStyle = '#ffd23f';
+  ctx.fillRect(700, 73, 260, 14);
+  ctx.fillStyle = '#3a2b00';
+  ctx.fillText('UP THE EMBER', 830, 80.5);
+  ctx.fillStyle = '#571f0e';
+  ctx.fillRect(670, 715, 320, 14);
+  ctx.fillStyle = '#ffe3d3';
+  ctx.fillText('EMBER TILL FULL TIME', 830, 722.5);
+  ctx.fillStyle = '#0d2a4d';
+  ctx.fillRect(320, 715, 260, 14);
+  ctx.fillStyle = '#dbeafe';
+  ctx.fillText('AZURE AWAY END', 450, 722.5);
 };

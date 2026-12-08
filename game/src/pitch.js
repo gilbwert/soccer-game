@@ -33,6 +33,14 @@ AE.drawPitch = function (ctx) {
     ctx.fillStyle = i % 2 === 0 ? '#2e8b3f' : '#278238';
     ctx.fillRect(P.x + i * bw, P.y, bw + 1, P.h);
   }
+  // Grass grain: a fixed-seed speckle so the surface is not flat colour,
+  // identical on every frame and every machine.
+  let s = 987654321;
+  const grain = () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  ctx.fillStyle = 'rgba(255,255,255,0.045)';
+  for (let i = 0; i < 300; i++) ctx.fillRect(P.x + grain() * P.w, P.y + grain() * P.h, 2, 2);
+  ctx.fillStyle = 'rgba(0,40,0,0.05)';
+  for (let i = 0; i < 300; i++) ctx.fillRect(P.x + grain() * P.w, P.y + grain() * P.h, 2, 2);
 
   ctx.strokeStyle = 'rgba(255,255,255,0.92)';
   ctx.lineWidth = 3;

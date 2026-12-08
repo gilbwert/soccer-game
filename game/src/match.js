@@ -58,20 +58,33 @@ function startSetpiece(state, type, team, x, y) {
     if (d < bd) { bd = d; taker = p; }
   }
   if (type === 'goalkick') { AE.givePossession(state, taker); }
-  state.setpiece = { type, team, taker, x, y };
+  state.setpiece = { type, team, taker, x, y, age: 0 };
   state.phase = 'setpiece';
   state.phaseT = 1.5;
 }
 
 function settlePlayers(state, dt) {
-  // Between phases everyone drifts back toward their shape.
+  // Between phases everyone drifts back toward their shape — except just
+  // after a goal, when the scoring team piles in around the scorer.
+  let scorer = null;
+  if (state.phase === 'goal') {
+    for (const team of ['azure', 'ember']) {
+      for (const p of state.teams[team]) if (p.celebrate > 0) scorer = p;
+    }
+  }
   for (const team of ['azure', 'ember']) {
     for (const p of state.teams[team]) {
       if (p.celebrate > 0) { p.celebrate -= dt; p.vx = 0; p.vy = 0; continue; }
-      const spot = p.role === 'GK'
-        ? { x: (state.dirs[team] > 0 ? AE.PITCH.x : AE.PITCH.x + AE.PITCH.w) + state.dirs[team] * 16, y: AE.CENTER.y }
-        : p.home;
-      AE.steer(p, spot.x, spot.y, 120, dt);
+      let spot;
+      if (scorer && p.team === scorer.team && p.role !== 'GK') {
+        const a = p.idx * 2.4 + 0.6;
+        spot = { x: scorer.x + Math.cos(a) * 38, y: scorer.y + Math.sin(a) * 38 };
+      } else {
+        spot = p.role === 'GK'
+          ? { x: (state.dirs[team] > 0 ? AE.PITCH.x : AE.PITCH.x + AE.PITCH.w) + state.dirs[team] * 16, y: AE.CENTER.y }
+          : p.home;
+      }
+      AE.steer(p, spot.x, spot.y, scorer && p.team === scorer.team ? 175 : 120, dt);
       p.x += p.vx * dt; p.y += p.vy * dt;
     }
   }
@@ -199,6 +212,7 @@ AE.stepMatch = function (state, dt) {
       AE.updateBall(state, dt);
       state.phaseT -= dt;
       const sp = state.setpiece;
+      if (sp) sp.age += dt;
       if (sp && b.owner && b.owner.team === sp.team) {
         if (sp.type === 'goalkick') {
           state.phase = 'play'; state.setpiece = null; // keeper's brain distributes
@@ -210,6 +224,8 @@ AE.stepMatch = function (state, dt) {
           if (target) AE.passBall(state, b.owner, target);
           state.phase = 'play'; state.setpiece = null;
         }
+      } else if (sp && sp.age > 6 && sp.taker) {
+        AE.givePossession(state, sp.taker); // last resort: a restart is never left untaken
       } else if (sp && state.phaseT <= 0) {
         state.phaseT = 0.5; // taker still walking over
       }

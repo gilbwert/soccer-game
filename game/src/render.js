@@ -30,6 +30,28 @@ function drawPlayer(ctx, state, p) {
   ctx.beginPath();
   ctx.ellipse(p.x, p.y + 12, 13, 5, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (p.role === 'GK' && p.dive > 0) {
+    // Full stretch: body thrown sideways across the goal, gloves at the end.
+    const dx = p.diveDx, dy = p.diveDy;
+    const ex = p.x + dx * 10, ey = p.y + dy * 10;
+    ctx.strokeStyle = kit.gk;
+    ctx.lineWidth = 13;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(p.x - dx * 12, p.y - dy * 12);
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+    ctx.fillStyle = '#eec39a';
+    ctx.beginPath();
+    ctx.arc(p.x - dx * 13, p.y - dy * 13, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex + dx * 7, ey + dy * 7, 5, 0, Math.PI * 2);
+    ctx.arc(ex + dx * 3, ey + dy * 3 - 7, 4, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
   // Legs.
   ctx.strokeStyle = kit.shorts;
   ctx.lineWidth = 5;
