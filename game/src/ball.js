@@ -3,7 +3,7 @@
 'use strict';
 window.AE = window.AE || {};
 
-AE.BALL_R = 7;
+AE.BALL_R = 8;
 
 AE.makeBall = function () {
   return {

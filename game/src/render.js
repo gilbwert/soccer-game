@@ -414,7 +414,7 @@ AE.drawGame = function (ctx, state) {
     banner(ctx, 'HALF TIME', 'Azure ' + state.score.azure + ' — ' + state.score.ember + ' Ember', '#7dd3fc');
   } else if (state.phase === 'fulltime') {
     const s = state.score;
-    const verdict = s.azure > s.ember ? 'Azure win the match!' : (s.ember > s.azure ? 'Ember win the match!' : 'Honours even.');
+    const verdict = s.azure > s.ember ? 'Azure wins the match!' : (s.ember > s.azure ? 'Ember wins the match!' : 'Honours even.');
     banner(ctx, 'FULL TIME', 'Azure ' + s.azure + ' — ' + s.ember + ' Ember · ' + verdict, '#7dd3fc');
   } else if (state.phase === 'title') {
     drawTitle(ctx, state);

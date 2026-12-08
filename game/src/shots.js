@@ -35,19 +35,21 @@ AE.shotScene = function (name, seed) {
     state.clock = 23 * 60 + 41;
     state.score.azure = 1;
     AE.resetFormation(state);
-    // Azure's midfielder carries the ball at Ember's defence; the forward
-    // is making the run, Ember's line is back-pedalling, keeper set.
-    const carrier = place(state, 'azure', 3, 742, 372, 0);
+    // Azure's midfielder carries the ball inside Ember's box; the forward
+    // is making the far-post run, Ember's line is back-pedalling, keeper set.
+    // (The carrier is the human, so with no input he holds his ground and
+    // the scene stays exactly as staged.)
+    const carrier = place(state, 'azure', 3, 1010, 380, 0);
     AE.givePossession(state, carrier);
-    place(state, 'azure', 4, 908, 296, 0.4);
-    place(state, 'azure', 1, 438, 292, 0);
-    place(state, 'azure', 2, 430, 486, 0);
-    place(state, 'azure', 0, 138, 400, 0);
-    place(state, 'ember', 1, 952, 338, Math.PI);
-    place(state, 'ember', 2, 986, 472, Math.PI);
-    place(state, 'ember', 3, 824, 486, Math.PI);
-    place(state, 'ember', 4, 566, 372, Math.PI);
-    place(state, 'ember', 0, 1150, 392, Math.PI);
+    place(state, 'azure', 4, 1105, 300, 0.4);
+    place(state, 'azure', 1, 560, 280, 0);
+    place(state, 'azure', 2, 560, 520, 0);
+    place(state, 'azure', 0, 150, 400, 0);
+    place(state, 'ember', 1, 1040, 330, Math.PI);
+    place(state, 'ember', 2, 1060, 480, Math.PI);
+    place(state, 'ember', 3, 900, 480, Math.PI);
+    place(state, 'ember', 4, 760, 380, Math.PI);
+    place(state, 'ember', 0, 1152, 400, Math.PI);
     return { state, steps: 16 };
   }
 
